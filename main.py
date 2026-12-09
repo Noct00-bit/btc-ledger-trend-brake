@@ -1,8 +1,9 @@
-# BTC Ledger bot: conservative trend-following on ETH/SOL/RAY quoted in BTC.
+# BTC Ledger bot v2: conservative trend-following on ETH/SOL/RAY quoted in BTC.
 # Protocol agent-fun/btc-ledger/v1: one JSON candle line in, one JSON decision line out, flushed, until EOF.
 # Strategy: multi-horizon momentum z-score entry with EMA trend filter, volatility-scaled trailing/hard stops,
-# a portfolio drawdown brake that exits and halts, limited position count/size, and a late forced small trade
-# so the entry always clears the one-filled-trade bar. Deterministic; standard library only.
+# a trend exit that recycles capital when the trend breaks, a portfolio drawdown brake that exits and halts,
+# limited position count/size, and a late forced small trade so the entry always clears the one-filled-trade
+# bar. Deterministic; standard library only.
 import json
 import math
 import sys
@@ -10,12 +11,12 @@ import sys
 STEP_MS = 15 * 60_000
 P = dict(
     ema_fast=20, ema_slow=48, mom_lb=24, mom_lb2=16, vol_lb=96,
-    z_entry=1.5, z_entry2=0.18, buy_pct=35, max_pos=3,
+    z_entry=1.7, z_entry2=0.4, buy_pct=25, max_pos=3,
     trail_k=14.0, trail_floor=0.025, trail_cap=0.08,
     hard_k=9.5, hard_floor=0.013,
-    trend_exit=0, min_hold=16, cooldown=24,
-    dd_brake=0.028, halt_steps=48,
-    warmup=32, last_entry=250, force_step=216,
+    trend_exit=1, min_hold=16, cooldown=24,
+    dd_brake=0.02, halt_steps=48,
+    warmup=40, last_entry=250, force_step=216,
     rank_top=0, max_hold=288, vol_cap=0.01,
     ext_cap=1.0, add_on=1, add_profit=0.015, size_by_vol=0, vol_ref=0.004, exp_cap=0.95,
 )
